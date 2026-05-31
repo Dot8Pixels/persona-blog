@@ -1,0 +1,111 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Nav from '../../components/Nav.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function readingTime(body: string): string {
+  const words = body.trim().split(/\s+/).length;
+  const mins = Math.max(1, Math.round(words / 200));
+  return `${mins} min read`;
+}
+
+const categoryColors: Record<string, string> = {
+  'AI Trending': 'bg-violet-500/15 text-violet-300 border-violet-500/25',
+  'Rust':        'bg-orange-500/15 text-orange-300 border-orange-500/25',
+  'Finance':     'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  'Guitar':      'bg-amber-500/15 text-amber-300 border-amber-500/25',
+};
+
+function catClass(cat: string): string {
+  return categoryColors[cat] ?? 'bg-[#5E6AD2]/15 text-[#5E6AD2] border-[#5E6AD2]/25';
+}
+---
+
+<Layout title={`${post.data.title} — Napat Sri-ampun`} description={post.data.description}>
+  <Nav />
+
+  <main class="max-w-3xl mx-auto px-6 pt-28 pb-24">
+
+    <!-- Back link -->
+    <a
+      href="/blog"
+      class="inline-flex items-center gap-1.5 text-xs text-[#606060] hover:text-[#5E6AD2] font-[JetBrains_Mono,monospace] transition-colors mb-10"
+    >
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+      </svg>
+      Back to blog
+    </a>
+
+    <!-- Post header -->
+    <header class="mb-10">
+      <div class="flex items-center gap-3 mb-4">
+        <span class={`text-[10px] px-2 py-0.5 rounded-full border ${catClass(post.data.category)}`}>
+          {post.data.category}
+        </span>
+        <span class="text-xs text-[#505050] font-[JetBrains_Mono,monospace]">
+          {formatDate(post.data.pubDate)}
+        </span>
+        <span class="text-xs text-[#404040] font-[JetBrains_Mono,monospace]">
+          · {readingTime(post.body ?? '')}
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-bold text-[#E6E6E6] leading-snug mb-4">
+        {post.data.title}
+      </h1>
+      <p class="text-[#808080] text-base leading-relaxed">
+        {post.data.description}
+      </p>
+
+      <!-- Tags -->
+      {post.data.tags.length > 0 && (
+        <div class="flex flex-wrap gap-2 mt-5">
+          {post.data.tags.map((tag) => (
+            <span class="text-xs px-2 py-0.5 rounded bg-white/5 border border-white/8 text-[#606060]">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </header>
+
+    <hr class="border-white/8 mb-10" />
+
+    <!-- Post body — prose styles via global CSS -->
+    <article class="prose-blog">
+      <Content />
+    </article>
+
+    <hr class="border-white/8 mt-16 mb-10" />
+
+    <!-- Footer nav -->
+    <div class="flex items-center justify-between">
+      <a
+        href="/blog"
+        class="text-xs text-[#5E6AD2] hover:underline font-[JetBrains_Mono,monospace]"
+      >
+        ← All posts
+      </a>
+      <a
+        href="/"
+        class="text-xs text-[#606060] hover:text-[#E6E6E6] font-[JetBrains_Mono,monospace] transition-colors"
+      >
+        dot8pixels.dev
+      </a>
+    </div>
+
+  </main>
+</Layout>

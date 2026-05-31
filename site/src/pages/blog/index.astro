@@ -1,0 +1,580 @@
+﻿---
+import { getCollection } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Nav from '../../components/Nav.astro';
+
+const allPosts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const categories = ['All', ...new Set(allPosts.map((p) => p.data.category))];
+
+function readingTime(body: string): string {
+  const mins = Math.max(1, Math.round(body.trim().split(/\s+/).length / 200));
+  return `${mins} min read`;
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+const categoryColors: Record<string, string> = {
+  'AI Trending': 'bg-violet-500/15 text-violet-300 border-violet-500/25',
+  'Rust':        'bg-orange-500/15 text-orange-300 border-orange-500/25',
+  'Finance':     'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  'Guitar':      'bg-amber-500/15 text-amber-300 border-amber-500/25',
+};
+function catClass(cat: string): string {
+  return categoryColors[cat] ?? 'bg-[#5E6AD2]/15 text-[#5E6AD2] border-[#5E6AD2]/25';
+}
+
+// --- Graph data ---
+const postNodes = allPosts.map((p) => ({
+  id: p.id,
+  title: p.data.title,
+  category: p.data.category,
+  tags: p.data.tags,
+  url: `/blog/${p.id}`,
+  connections: 0,
+  isCategory: false,
+}));
+
+const postEdges: { source: string; target: string; weight: number }[] = [];
+for (let i = 0; i < postNodes.length; i++) {
+  for (let j = i + 1; j < postNodes.length; j++) {
+    const a = postNodes[i];
+    const b = postNodes[j];
+    const weight = a.tags.filter((t) => b.tags.includes(t)).length + (a.category === b.category ? 1 : 0);
+    if (weight > 0) postEdges.push({ source: a.id, target: b.id, weight });
+  }
+}
+for (const e of postEdges) {
+  const s = postNodes.find((n) => n.id === e.source);
+  const t = postNodes.find((n) => n.id === e.target);
+  if (s) s.connections++;
+  if (t) t.connections++;
+}
+
+const graphCategories = [...new Set(postNodes.map((n) => n.category))];
+const categoryNodes = graphCategories.map((cat) => ({
+  id: `cat:${cat}`,
+  title: cat,
+  category: cat,
+  tags: [] as string[],
+  url: `/blog`,
+  connections: postNodes.filter((n) => n.category === cat).length,
+  isCategory: true,
+}));
+const categoryEdges = postNodes.map((n) => ({ source: n.id, target: `cat:${n.category}`, weight: 2 }));
+
+const graphJson = JSON.stringify({
+  nodes: [...categoryNodes, ...postNodes],
+  edges: [...categoryEdges, ...postEdges],
+});
+
+const CAT_COLOR_MAP: Record<string, string> = {
+  'AI Trending': '#7C71D8',
+  'Rust': '#D4845A',
+  'Finance': '#4CAF82',
+  'Guitar': '#D4AC40',
+};
+---
+
+<Layout
+  title="Blog — Napat Sri-ampun"
+  description="Writing on AI, Rust, finance, guitar, and anything I find interesting."
+>
+  <Nav />
+
+  <!-- Root: flex column, full viewport height so graph can fill remaining space -->
+  <div id="blog-root" class="flex flex-col" style="min-height:100vh;padding-top:56px;">
+
+    <!-- ── Page header ─────────────────────────────────────────── -->
+    <div class="max-w-5xl w-full mx-auto px-6 pt-10 pb-6 flex items-end justify-between gap-4">
+      <div>
+        <p class="font-[JetBrains_Mono,monospace] text-xs text-[#5E6AD2] mb-2 tracking-widest uppercase">Blog</p>
+        <h1 class="text-4xl font-bold text-[#E6E6E6]">Writing</h1>
+      </div>
+
+      <!-- View mode switcher -->
+      <div id="view-switcher" class="flex items-center gap-1 p-1 rounded-lg border border-white/8 bg-white/[0.02]">
+        <!-- List -->
+        <button data-view="list" title="List view"
+          class="view-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-[JetBrains_Mono,monospace] transition-all cursor-pointer">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+          List
+        </button>
+        <!-- Graph -->
+        <button data-view="graph" title="Graph view"
+          class="view-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-[JetBrains_Mono,monospace] transition-all cursor-pointer">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          Graph
+        </button>
+      </div>
+    </div>
+
+    <!-- ── LIST view ───────────────────────────────────────────── -->
+    <div id="view-list" class="max-w-5xl w-full mx-auto px-6 pb-24">
+
+      <!-- Category filter -->
+      <div class="flex flex-wrap gap-2 mb-10" id="category-filter">
+        {categories.map((cat) => (
+          <button
+            data-category={cat}
+            class={`category-btn text-xs px-3 py-1.5 rounded-full border transition-all font-[JetBrains_Mono,monospace] cursor-pointer
+              ${cat === 'All'
+                ? 'bg-[#5E6AD2] text-white border-[#5E6AD2]'
+                : 'bg-white/5 text-[#A0A0A0] border-white/10 hover:border-white/20 hover:text-[#E6E6E6]'}`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <div class="space-y-4" id="post-list">
+        {allPosts.map((post) => (
+          <a
+            href={`/blog/${post.id}`}
+            data-category={post.data.category}
+            class="post-card group flex flex-col sm:flex-row sm:items-start gap-4 p-5 rounded-lg border border-white/8 bg-white/[0.02] hover:border-[#5E6AD2]/40 hover:bg-[#5E6AD2]/5 transition-all"
+          >
+            <div class="sm:w-32 shrink-0">
+              <p class="text-xs text-[#505050] font-[JetBrains_Mono,monospace]">{formatDate(post.data.pubDate)}</p>
+              <p class="text-xs text-[#404040] font-[JetBrains_Mono,monospace] mt-0.5">{readingTime(post.body ?? '')}</p>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-2">
+                <span class={`text-[10px] px-2 py-0.5 rounded-full border ${catClass(post.data.category)}`}>
+                  {post.data.category}
+                </span>
+              </div>
+              <h2 class="text-sm font-semibold text-[#E6E6E6] group-hover:text-[#5E6AD2] transition-colors mb-1 leading-snug">
+                {post.data.title}
+              </h2>
+              <p class="text-xs text-[#707070] leading-relaxed line-clamp-2">{post.data.description}</p>
+              {post.data.tags.length > 0 && (
+                <div class="flex flex-wrap gap-1.5 mt-3">
+                  {post.data.tags.map((tag) => (
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-[#606060]">#{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <svg class="w-4 h-4 text-[#404040] group-hover:text-[#5E6AD2] transition-colors shrink-0 mt-0.5 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </a>
+        ))}
+      </div>
+
+      <div id="empty-state" class="hidden text-center py-16 text-[#505050] font-[JetBrains_Mono,monospace] text-sm">
+        No posts in this category yet.
+      </div>
+    </div>
+
+    <!-- ── GRAPH view ──────────────────────────────────────────── -->
+    <div id="view-graph" class="hidden flex-1 flex flex-col" style="min-height:0;">
+
+      <!-- Graph toolbar -->
+      <div style="padding:0.5rem 1.25rem;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;gap:1.25rem;flex-shrink:0;background:#111214;">
+        {graphCategories.map((cat) => (
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style={`width:7px;height:7px;border-radius:50%;background:${CAT_COLOR_MAP[cat] ?? '#5E6AD2'};display:inline-block;flex-shrink:0;box-shadow:0 0 7px 1px ${CAT_COLOR_MAP[cat] ?? '#5E6AD2'};`}></span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#888;">{cat}</span>
+          </div>
+        ))}
+        <div style="margin-left:auto;display:flex;align-items:center;gap:12px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#555;">
+            {allPosts.length} nodes · {postEdges.length} links
+          </span>
+          <button id="reset-graph" title="Reset layout"
+            style="display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:5px;border:1px solid rgba(94,106,210,0.25);background:rgba(94,106,210,0.06);color:#5E6AD2;font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;transition:background 0.15s;">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Tooltip -->
+      <div id="graph-tooltip" style="position:fixed;z-index:50;display:none;pointer-events:none;padding:8px 12px;border-radius:6px;background:#1A1B1E;border:1px solid rgba(255,255,255,0.1);font-family:'JetBrains Mono',monospace;max-width:260px;box-shadow:0 8px 24px rgba(0,0,0,0.5);">
+        <p id="tooltip-title" style="font-size:12px;color:#E6E6E6;font-weight:600;margin:0 0 2px;"></p>
+        <p id="tooltip-category" style="font-size:10px;color:#5E6AD2;margin:0 0 2px;"></p>
+        <p id="tooltip-tags" style="font-size:10px;color:#606060;margin:0;"></p>
+      </div>
+
+      <!-- SVG -->
+      <div id="graph-container" style="flex:1;overflow:hidden;min-height:0;background:#0A0B0C;position:relative;">
+        <svg id="graph-svg" style="width:100%;height:100%;display:block;"></svg>
+        <div style="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:9px;color:#484C55;pointer-events:none;white-space:nowrap;letter-spacing:0.06em;">
+          scroll to zoom &nbsp;·&nbsp; drag to pan &nbsp;·&nbsp; click node to open
+        </div>
+      </div>
+    </div>
+
+  </div><!-- #blog-root -->
+</Layout>
+
+<!-- Graph data -->
+<script define:vars={{ graphJson }}>
+  window.__GRAPH_DATA__ = JSON.parse(graphJson);
+</script>
+
+<script>
+  import * as d3 from 'd3';
+
+  // ── View switching ────────────────────────────────────────────
+  const VIEWS = ['list', 'graph'] as const;
+  type View = typeof VIEWS[number];
+
+  const panels: Record<View, HTMLElement> = {
+    list:  document.getElementById('view-list')!,
+    graph: document.getElementById('view-graph')!,
+  };
+
+  const root = document.getElementById('blog-root')!;
+
+  function getInitialView(): View {
+    const param = new URLSearchParams(location.search).get('view') as View | null;
+    if (param && VIEWS.includes(param)) return param;
+    const stored = localStorage.getItem('blogView') as View | null;
+    if (stored && VIEWS.includes(stored)) return stored;
+    return 'list';
+  }
+
+  function switchView(view: View) {
+    VIEWS.forEach((v) => {
+      const el = panels[v];
+      if (v === view) {
+        el.classList.remove('hidden');
+        if (v === 'graph') el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+        if (v === 'graph') el.classList.remove('flex');
+      }
+    });
+
+    // Active button style
+    document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach((btn) => {
+      const active = btn.dataset.view === view;
+      btn.classList.toggle('bg-[#5E6AD2]/15', active);
+      btn.classList.toggle('text-[#5E6AD2]',  active);
+      btn.classList.toggle('text-[#606060]',  !active);
+    });
+
+    // Graph needs full height; update root flex
+    root.style.height = view === 'graph' ? '100vh' : '';
+
+    localStorage.setItem('blogView', view);
+
+    // Update URL without reload
+    const url = new URL(location.href);
+    url.searchParams.set('view', view);
+    history.replaceState(null, '', url);
+
+    // Init D3 lazily on first graph activation — defer one frame so the
+    // browser reflows the unhidden container before D3 reads its dimensions
+    if (view === 'graph' && !graphInited) {
+      graphInited = true;
+      requestAnimationFrame(initGraph);
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.view-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view as View));
+  });
+
+  // ── Category filter (list view) ───────────────────────────────
+  const catBtns = document.querySelectorAll<HTMLButtonElement>('.category-btn');
+  const cards   = document.querySelectorAll<HTMLElement>('.post-card');
+  const empty   = document.getElementById('empty-state')!;
+
+  catBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      catBtns.forEach((b) => {
+        b.classList.remove('bg-[#5E6AD2]', 'text-white', 'border-[#5E6AD2]');
+        b.classList.add('bg-white/5', 'text-[#A0A0A0]', 'border-white/10');
+      });
+      btn.classList.remove('bg-white/5', 'text-[#A0A0A0]', 'border-white/10');
+      btn.classList.add('bg-[#5E6AD2]', 'text-white', 'border-[#5E6AD2]');
+
+      const cat = btn.dataset.category ?? 'All';
+      let visible = 0;
+      cards.forEach((c) => {
+        const show = cat === 'All' || c.dataset.category === cat;
+        c.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      empty.style.display = visible === 0 ? 'block' : 'none';
+    });
+  });
+
+  // ── D3 Graph ─────────────────────────────────────────────────
+  let graphInited = false;
+
+  function initGraph() {
+    const data = (window as any).__GRAPH_DATA__;
+
+    const CAT_COLORS: Record<string, string> = {
+      'AI Trending': '#7C71D8',
+      'Rust':        '#D4845A',
+      'Finance':     '#4CAF82',
+      'Guitar':      '#D4AC40',
+    };
+    function nodeColor(d: any): string { return CAT_COLORS[d.category] ?? '#5E6AD2'; }
+    // Obsidian-style: size driven purely by connection count
+    function nodeRadius(d: any): number {
+      if (d.isCategory) return 12;
+      return 5 + Math.min((d.connections ?? 0) * 2, 8);
+    }
+
+    const container = document.getElementById('graph-container')!;
+    const svgEl     = document.getElementById('graph-svg') as SVGSVGElement;
+    let W = container.clientWidth  || 800;
+    let H = container.clientHeight || 600;
+
+    const svg = d3.select(svgEl);
+
+    // ── SVG defs ──────────────────────────────────────────────────
+    const defs = svg.append('defs');
+
+    // Subtle dot-grid background (Obsidian canvas feel)
+    const pat = defs.append('pattern')
+      .attr('id', 'dot-grid').attr('width', 28).attr('height', 28)
+      .attr('patternUnits', 'userSpaceOnUse');
+    pat.append('circle').attr('cx', 14).attr('cy', 14).attr('r', 0.7)
+      .attr('fill', 'rgba(255,255,255,0.045)');
+
+    // Soft glow filter — applied to every node circle
+    const gf = defs.append('filter')
+      .attr('id', 'glow').attr('x', '-80%').attr('y', '-80%')
+      .attr('width', '260%').attr('height', '260%');
+    gf.append('feGaussianBlur').attr('in', 'SourceGraphic').attr('stdDeviation', '3.5').attr('result', 'blur');
+    const fm1 = gf.append('feMerge');
+    fm1.append('feMergeNode').attr('in', 'blur');
+    fm1.append('feMergeNode').attr('in', 'SourceGraphic');
+
+    // Stronger glow for hovered / connected nodes
+    const hf = defs.append('filter')
+      .attr('id', 'glow-hi').attr('x', '-120%').attr('y', '-120%')
+      .attr('width', '340%').attr('height', '340%');
+    hf.append('feGaussianBlur').attr('in', 'SourceGraphic').attr('stdDeviation', '7').attr('result', 'blur');
+    const fm2 = hf.append('feMerge');
+    fm2.append('feMergeNode').attr('in', 'blur');
+    fm2.append('feMergeNode').attr('in', 'SourceGraphic');
+
+    // Dot-grid rect (fixed, outside the pan/zoom group)
+    svg.append('rect').attr('width', '100%').attr('height', '100%')
+      .attr('fill', 'url(#dot-grid)');
+
+    const g = svg.append('g');
+
+    const nodes: any[] = data.nodes.map((n: any) => ({ ...n }));
+    const idSet  = new Set(nodes.map((n: any) => n.id));
+    const links: any[] = data.edges
+      .filter((e: any) => idSet.has(e.source) && idSet.has(e.target))
+      .map((e: any) => ({ ...e }));
+
+    // ── Physics — floaty organic (Obsidian-like) ──────────────────
+    const sim = d3.forceSimulation(nodes)
+      .force('link', d3.forceLink(links).id((d: any) => d.id)
+        .distance((d: any) => d.weight >= 2 ? 85 : 135)
+        .strength((d: any) => Math.min(d.weight * 0.22, 0.75)))
+      .force('charge', d3.forceManyBody<any>().strength((d: any) => d.isCategory ? -650 : -260))
+      .force('center', d3.forceCenter(W / 2, H / 2).strength(0.05))
+      .force('collide', d3.forceCollide<any>().radius((d: any) => nodeRadius(d) + 11))
+      .alphaDecay(0.013)    // very slow decay → long, floaty organic motion
+      .velocityDecay(0.42); // moderate damping — no wild oscillation
+
+    const tooltip    = document.getElementById('graph-tooltip')!;
+    const ttTitle    = document.getElementById('tooltip-title')!;
+    const ttCategory = document.getElementById('tooltip-category')!;
+    const ttTags     = document.getElementById('tooltip-tags')!;
+
+    // ── Edges — near-invisible spider-web lines ───────────────────
+    const linkSel = g.append('g')
+      .selectAll<SVGLineElement, any>('line').data(links).join('line')
+      .attr('stroke', '#3E4148')
+      .attr('stroke-width', 0.65)
+      .attr('stroke-opacity', 0.16);
+
+    // ── Nodes — aura + core circle + label ────────────────────────
+    const nodeSel = g.append('g')
+      .selectAll<SVGGElement, any>('g').data(nodes).join('g')
+      .attr('cursor', 'pointer')
+      .call(d3.drag<SVGGElement, any>()
+        .on('start', (ev, d) => { if (!ev.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+        .on('drag',  (ev, d) => { d.fx = ev.x; d.fy = ev.y; })
+        .on('end',   (ev, d) => { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; })
+      );
+
+    // Outer soft aura (blurred halo — pure CSS blur, cheap & effective)
+    nodeSel.append('circle').attr('class', 'aura')
+      .attr('r',            (d: any) => nodeRadius(d) * 3)
+      .attr('fill',         nodeColor)
+      .attr('fill-opacity', (d: any) => d.isCategory ? 0.07 : 0.11)
+      .attr('pointer-events', 'none')
+      .style('filter', 'blur(6px)');
+
+    // Core circle — filled for category hubs, hollow rings for post nodes
+    nodeSel.append('circle').attr('class', 'core')
+      .attr('r',             nodeRadius)
+      .attr('fill',          (d: any) => d.isCategory ? nodeColor : 'transparent')
+      .attr('fill-opacity',  (d: any) => d.isCategory ? 0.8 : 0)
+      .attr('stroke',        nodeColor)
+      .attr('stroke-width',  (d: any) => d.isCategory ? 1.2 : 2)
+      .attr('stroke-opacity',(d: any) => d.isCategory ? 0.8 : 1)
+      .style('filter', 'url(#glow)');
+
+    // Label — always visible, small, muted
+    nodeSel.append('text').attr('class', 'label')
+      .text((d: any) => d.isCategory ? d.title : (d.title.length > 24 ? d.title.slice(0, 22) + '\u2026' : d.title))
+      .attr('text-anchor', 'middle')
+      .attr('dy', (d: any) => nodeRadius(d) + 13)
+      .attr('fill',         (d: any) => d.isCategory ? nodeColor(d) : '#E6E6E6')
+      .attr('fill-opacity', 0.85)
+      .attr('font-size',    (d: any) => d.isCategory ? '11' : '9')
+      .attr('font-family',  'JetBrains Mono, monospace')
+      .attr('pointer-events', 'none');
+
+    // ── Hover interactions ────────────────────────────────────────
+    nodeSel
+      .on('mouseenter', (ev: MouseEvent, d: any) => {
+        const connected = new Set<string>([d.id]);
+        links.forEach((l: any) => {
+          const s = l.source.id ?? l.source;
+          const t = l.target.id ?? l.target;
+          if (s === d.id) connected.add(t);
+          if (t === d.id) connected.add(s);
+        });
+
+        // Highlight connected nodes; keep unconnected at normal opacity
+        nodeSel.select<SVGCircleElement>('.core')
+          .attr('fill-opacity',   (n: any) => connected.has(n.id) ? (n.isCategory ? 1 : 0)   : (n.isCategory ? 0.8 : 0))
+          .attr('stroke-opacity', (n: any) => connected.has(n.id) ? 1 : 0.5)
+          .style('filter', (n: any) => connected.has(n.id) ? 'url(#glow-hi)' : 'url(#glow)');
+
+        nodeSel.select<SVGCircleElement>('.aura')
+          .attr('fill-opacity', (n: any) => {
+            if (!connected.has(n.id)) return n.isCategory ? 0.07 : 0.11;
+            return n.id === d.id ? 0.32 : (n.isCategory ? 0.1 : 0.14);
+          });
+
+        nodeSel.select<SVGTextElement>('.label')
+          .attr('fill-opacity', 1)
+          .attr('fill', (n: any) => (n.id === d.id || n.isCategory) ? nodeColor(n) : '#E6E6E6');
+
+        // Connected edges: bright and colored; unconnected stay at resting opacity
+        linkSel
+          .attr('stroke-opacity', (l: any) => {
+            const s = l.source.id ?? l.source; const t = l.target.id ?? l.target;
+            return (s === d.id || t === d.id) ? 0.85 : 0.35;
+          })
+          .attr('stroke', (l: any) => {
+            const s = l.source.id ?? l.source; const t = l.target.id ?? l.target;
+            return (s === d.id || t === d.id) ? nodeColor(d) : '#5E6AD2';
+          })
+          .attr('stroke-width', (l: any) => {
+            const s = l.source.id ?? l.source; const t = l.target.id ?? l.target;
+            return (s === d.id || t === d.id) ? 1.4 : 0.8;
+          });
+
+        if (!d.isCategory) {
+          ttTitle.textContent    = d.title;
+          ttCategory.textContent = d.category;
+          ttTags.textContent     = d.tags?.length ? d.tags.map((t: string) => '#' + t).join(' ') : '';
+          tooltip.style.left    = (ev.clientX + 14) + 'px';
+          tooltip.style.top     = (ev.clientY - 10) + 'px';
+          tooltip.style.display = 'block';
+        }
+      })
+      .on('mousemove', (ev: MouseEvent) => {
+        tooltip.style.left = (ev.clientX + 14) + 'px';
+        tooltip.style.top  = (ev.clientY - 10) + 'px';
+      })
+      .on('mouseleave', () => {
+        nodeSel.select<SVGCircleElement>('.core')
+          .attr('fill-opacity',   (d: any) => d.isCategory ? 0.8  : 0)
+          .attr('stroke-opacity', (d: any) => d.isCategory ? 0.8  : 1)
+          .style('filter', 'url(#glow)');
+        nodeSel.select<SVGCircleElement>('.aura')
+          .attr('fill-opacity', (d: any) => d.isCategory ? 0.07 : 0.11);
+        nodeSel.select<SVGTextElement>('.label')
+          .attr('fill-opacity', 0.85)
+          .attr('fill', (d: any) => d.isCategory ? nodeColor(d) : '#E6E6E6');
+        linkSel.attr('stroke-opacity', 0.35).attr('stroke', '#5E6AD2').attr('stroke-width', 0.8);
+        tooltip.style.display = 'none';
+      })
+      .on('click', (_ev: MouseEvent, d: any) => { window.location.href = d.url; });
+
+    sim.on('tick', () => {
+      linkSel.attr('x1', (d: any) => d.source.x).attr('y1', (d: any) => d.source.y)
+             .attr('x2', (d: any) => d.target.x).attr('y2', (d: any) => d.target.y);
+      nodeSel.attr('transform', (d: any) => `translate(${d.x},${d.y})`);
+    });
+
+    // Capture settled positions once — this is the reset target
+    let home: Array<{ x: number; y: number }> | null = null;
+    sim.on('end', () => {
+      if (!home) home = nodes.map((n: any) => ({ x: n.x, y: n.y }));
+    });
+
+    new ResizeObserver(() => {
+      W = container.clientWidth; H = container.clientHeight;
+      sim.force('center', d3.forceCenter(W / 2, H / 2).strength(0.05)).alpha(0.3).restart();
+    }).observe(container);
+
+    const zoomBehavior = d3.zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.05, 10])
+      .on('zoom', (ev) => g.attr('transform', ev.transform));
+    svg.call(zoomBehavior);
+
+    // ── Reset: direct position tween back to settled snapshot ─────
+    // No forces — guaranteed to reach exactly the right place.
+    let rafId = 0;
+    document.getElementById('reset-graph')!.addEventListener('click', () => {
+      if (!home) return;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+
+      sim.stop();
+      nodes.forEach((n: any) => { n.fx = null; n.fy = null; n.vx = 0; n.vy = 0; });
+      svg.transition().duration(400).call(zoomBehavior.transform, d3.zoomIdentity);
+
+      const from  = nodes.map((n: any) => ({ x: n.x, y: n.y }));
+      const start = performance.now();
+      const dur   = 700;
+
+      function tick(now: number) {
+        const raw  = Math.min((now - start) / dur, 1);
+        // Ease out cubic
+        const t    = 1 - Math.pow(1 - raw, 3);
+        nodes.forEach((n: any, i: number) => {
+          n.x = from[i].x + (home![i].x - from[i].x) * t;
+          n.y = from[i].y + (home![i].y - from[i].y) * t;
+        });
+        linkSel.attr('x1', (d: any) => d.source.x).attr('y1', (d: any) => d.source.y)
+               .attr('x2', (d: any) => d.target.x).attr('y2', (d: any) => d.target.y);
+        nodeSel.attr('transform', (d: any) => `translate(${d.x},${d.y})`);
+        if (raw < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+          // Resume sim at very low alpha so nodes breathe gently
+          sim.alpha(0.05).alphaDecay(0.013).restart();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    });
+  }
+
+  // ── Boot ──────────────────────────────────────────────────────
+  switchView(getInitialView());
+</script>

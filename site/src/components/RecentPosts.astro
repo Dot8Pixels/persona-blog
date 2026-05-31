@@ -1,0 +1,68 @@
+---
+import { getCollection } from 'astro:content';
+
+// Latest 3 non-draft posts
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 3);
+
+const categoryColors: Record<string, string> = {
+  'AI Trending': 'bg-violet-500/15 text-violet-300',
+  'Rust':        'bg-orange-500/15 text-orange-300',
+  'Finance':     'bg-emerald-500/15 text-emerald-300',
+  'Guitar':      'bg-amber-500/15 text-amber-300',
+};
+
+function catClass(cat: string): string {
+  return categoryColors[cat] ?? 'bg-[#5E6AD2]/15 text-[#5E6AD2]';
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+---
+
+<section class="py-24 px-6 border-t border-white/5">
+  <div class="max-w-5xl mx-auto">
+
+    <p class="font-[JetBrains_Mono,monospace] text-xs text-[#5E6AD2] mb-4 tracking-widest uppercase">
+      Writing
+    </p>
+    <div class="flex items-end justify-between mb-10">
+      <h2 class="text-3xl font-bold text-[#E6E6E6]">Recent Posts</h2>
+      <a
+        href="/blog"
+        class="text-xs text-[#5E6AD2] hover:underline font-[JetBrains_Mono,monospace]"
+      >
+        All posts →
+      </a>
+    </div>
+
+    <div class="space-y-3">
+      {posts.map((post) => (
+        <a
+          href={`/blog/${post.id}`}
+          class="group flex items-start gap-4 p-4 rounded-lg border border-white/8 bg-white/[0.02] hover:border-[#5E6AD2]/40 hover:bg-[#5E6AD2]/5 transition-all"
+        >
+          <span class="text-xs text-[#404040] font-[JetBrains_Mono,monospace] w-24 shrink-0 pt-0.5">
+            {formatDate(post.data.pubDate)}
+          </span>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class={`text-[10px] px-1.5 py-0.5 rounded ${catClass(post.data.category)}`}>
+                {post.data.category}
+              </span>
+            </div>
+            <p class="text-sm text-[#C0C0C0] group-hover:text-[#5E6AD2] transition-colors leading-snug">
+              {post.data.title}
+            </p>
+          </div>
+          <svg class="w-4 h-4 text-[#404040] group-hover:text-[#5E6AD2] transition-colors shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </a>
+      ))}
+    </div>
+
+  </div>
+</section>

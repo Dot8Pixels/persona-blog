@@ -1,0 +1,57 @@
+---
+// Skills section — grouped by category
+const groups = [
+  {
+    category: 'Languages',
+    items: ['Python', 'Rust', 'Go', 'JavaScript', 'C'],
+  },
+  {
+    category: 'Backend & APIs',
+    items: ['FastAPI', 'PostgreSQL', 'SQLAlchemy', 'Alembic', 'GraphQL', 'Node.js'],
+  },
+  {
+    category: 'Data & ML',
+    items: ['Pandas', 'Jupyter', 'Streamlit', 'ChromaDB', 'MLOps', 'Backtesting.py'],
+  },
+  {
+    category: 'Infrastructure',
+    items: ['Docker', 'DevContainers', 'Sidecar Containers', 'Git', 'GitHub Actions'],
+  },
+  {
+    category: 'Systems / Low-level',
+    items: ['Rust · WASM', 'Memory management', 'Text editors', 'Screen capture'],
+  },
+  {
+    category: 'AI & Agents',
+    items: ['LLM tooling', 'Agentic systems', 'Vector DBs', 'Prompt engineering'],
+  },
+];
+---
+
+<section id="skills" class="py-24 px-6 border-t border-white/5">
+  <div class="max-w-5xl mx-auto">
+
+    <p class="font-[JetBrains_Mono,monospace] text-xs text-[#5E6AD2] mb-4 tracking-widest uppercase">
+      Skills
+    </p>
+    <h2 class="text-3xl font-bold text-[#E6E6E6] mb-12">Stack</h2>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      {groups.map(({ category, items }) => (
+        <div>
+          <h3 class="text-xs font-[JetBrains_Mono,monospace] text-[#5E6AD2] uppercase tracking-widest mb-3">
+            {category}
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            {items.map((item) => (
+              <span class="text-xs px-2.5 py-1 rounded bg-white/5 border border-white/8 text-[#C0C0C0]">
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+  </div>
+</section>

@@ -1,0 +1,60 @@
+---
+// About section
+---
+
+<section id="about" class="py-24 px-6 border-t border-white/5">
+  <div class="max-w-5xl mx-auto">
+
+    <p class="font-[JetBrains_Mono,monospace] text-xs text-[#5E6AD2] mb-4 tracking-widest uppercase">
+      About
+    </p>
+
+    <div class="grid md:grid-cols-2 gap-12 items-start">
+
+      <div>
+        <h2 class="text-3xl font-bold text-[#E6E6E6] mb-6 leading-snug">
+          Building tools that<br />people actually rely on.
+        </h2>
+        <div class="space-y-4 text-[#A0A0A0] leading-relaxed">
+          <p>
+            Python developer based in Thailand, focused on the intersection of
+            financial systems, data engineering, and applied machine learning.
+            I build investment analyzers, production data pipelines, and
+            anomaly detection systems.
+          </p>
+          <p>
+            Alongside applied work, I've been systematically deepening Rust
+            proficiency — from building a text editor and screen recorder from
+            scratch to completing Rustlings, Advent of Code, and a full backend
+            course.
+          </p>
+          <p>
+            Currently exploring LLM tooling and agentic systems: a second-brain
+            agent that writes its own knowledge base, and a doppelganger agent
+            that mirrors my thinking style across sessions.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick facts -->
+      <div class="space-y-3">
+        {[
+          { label: 'Location', value: 'Thailand (UTC +7)' },
+          { label: 'Focus', value: 'Finance · Data · AI tooling' },
+          { label: 'Primary', value: 'Python' },
+          { label: 'Secondary', value: 'Rust (systematic deep-dive)' },
+          { label: 'Learning', value: 'Go · LLM systems' },
+          { label: 'Status', value: 'Open to work' },
+        ].map(({ label, value }) => (
+          <div class="flex items-start gap-3 py-2 border-b border-white/5">
+            <span class="text-xs font-[JetBrains_Mono,monospace] text-[#5E6AD2] w-24 shrink-0 pt-0.5 uppercase tracking-wide">
+              {label}
+            </span>
+            <span class="text-sm text-[#E6E6E6]">{value}</span>
+          </div>
+        ))}
+      </div>
+
+    </div>
+  </div>
+</section>

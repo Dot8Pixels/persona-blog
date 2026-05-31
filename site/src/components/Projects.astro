@@ -1,0 +1,140 @@
+---
+// Projects section — top 6 portfolio projects
+const projects = [
+  {
+    name: 'Python-for-Investing-101',
+    description: 'Practical Python guide for investors — portfolio math, data pipelines, and performance metrics. Most starred public repo.',
+    lang: 'Jupyter',
+    stars: 2,
+    forks: 8,
+    url: 'https://github.com/Dot8Pixels/Python-for-Investing-101',
+    tags: ['Finance', 'Python', 'Jupyter'],
+  },
+  {
+    name: 'investment-analyzer',
+    description: 'Investment analysis tool with Streamlit UI — interactive portfolio performance dashboards.',
+    lang: 'Python',
+    stars: null,
+    forks: null,
+    url: 'https://github.com/Dot8Pixels/investment-analyzer',
+    tags: ['Finance', 'Streamlit', 'Python'],
+  },
+  {
+    name: 'second-brain',
+    description: 'Personal knowledge base maintained by an LLM agent — the agent writes and curates all wiki content.',
+    lang: 'Python',
+    stars: null,
+    forks: null,
+    url: 'https://github.com/Dot8Pixels/second-brain',
+    tags: ['LLM', 'Agents', 'Knowledge'],
+  },
+  {
+    name: 'my-doppelganger',
+    description: 'AI agent that mirrors my thinking style, coding conventions, and decision patterns across sessions.',
+    lang: 'Markdown',
+    stars: null,
+    forks: null,
+    url: 'https://github.com/Dot8Pixels/my-doppelganger',
+    tags: ['LLM', 'Agents', 'AI'],
+  },
+  {
+    name: 'rust-text-editor',
+    description: 'Fully functional terminal text editor built in Rust from scratch — demonstrates low-level systems depth.',
+    lang: 'Rust',
+    stars: null,
+    forks: null,
+    url: 'https://github.com/Dot8Pixels/rust-text-editor',
+    tags: ['Rust', 'Systems', 'CLI'],
+  },
+  {
+    name: 'poc-anomaly-detection',
+    description: 'Proof-of-concept anomaly detection system — production-adjacent ML pipeline.',
+    lang: 'HTML',
+    stars: null,
+    forks: null,
+    url: 'https://github.com/Dot8Pixels/poc-anomaly-detection',
+    tags: ['ML', 'Python', 'Data'],
+  },
+];
+
+const langColors: Record<string, string> = {
+  Python: '#3572A5',
+  Rust: '#DEA584',
+  Jupyter: '#DA5B0B',
+  Markdown: '#083FA1',
+  HTML: '#E34C26',
+};
+---
+
+<section id="projects" class="py-24 px-6 border-t border-white/5">
+  <div class="max-w-5xl mx-auto">
+
+    <p class="font-[JetBrains_Mono,monospace] text-xs text-[#5E6AD2] mb-4 tracking-widest uppercase">
+      Projects
+    </p>
+    <div class="flex items-end justify-between mb-12">
+      <h2 class="text-3xl font-bold text-[#E6E6E6]">What I Build</h2>
+      <a
+        href="https://github.com/Dot8Pixels?tab=repositories"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-xs text-[#5E6AD2] hover:underline font-[JetBrains_Mono,monospace]"
+      >
+        All 51 repos →
+      </a>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {projects.map((p) => (
+        <a
+          href={p.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group flex flex-col p-5 rounded-lg border border-white/8 bg-white/[0.02] hover:border-[#5E6AD2]/40 hover:bg-[#5E6AD2]/5 transition-all"
+        >
+          <!-- Header -->
+          <div class="flex items-start justify-between mb-3">
+            <span class="text-sm font-semibold text-[#E6E6E6] font-[JetBrains_Mono,monospace] group-hover:text-[#5E6AD2] transition-colors leading-snug">
+              {p.name}
+            </span>
+            <svg class="w-4 h-4 text-[#A0A0A0] shrink-0 ml-2 mt-0.5 group-hover:text-[#5E6AD2] transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+            </svg>
+          </div>
+
+          <!-- Description -->
+          <p class="text-xs text-[#808080] leading-relaxed flex-1 mb-4">
+            {p.description}
+          </p>
+
+          <!-- Footer -->
+          <div class="flex items-center justify-between">
+            <div class="flex flex-wrap gap-1.5">
+              {p.tags.map((tag) => (
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#5E6AD2]/10 text-[#5E6AD2]">
+                  {tag}
+                </span>
+              ))}
+            </div>
+            {(p.stars !== null || p.forks !== null) && (
+              <div class="flex items-center gap-3 text-[10px] text-[#606060] font-[JetBrains_Mono,monospace]">
+                {p.stars !== null && <span>★ {p.stars}</span>}
+                {p.forks !== null && <span>⑂ {p.forks}</span>}
+              </div>
+            )}
+          </div>
+
+          <!-- Lang indicator -->
+          <div class="flex items-center gap-1.5 mt-3 pt-3 border-t border-white/5">
+            <span
+              class="w-2.5 h-2.5 rounded-full"
+              style={`background-color: ${langColors[p.lang] ?? '#888'}`}
+            />
+            <span class="text-[10px] text-[#606060] font-[JetBrains_Mono,monospace]">{p.lang}</span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+  </div>
+</section>
