@@ -88,6 +88,9 @@ const title = 'Admin — dot8pixels';
 
           <!-- Actions -->
           <div class="flex gap-3">
+            <button id="save-btn" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 transition-colors">
+              Save & Publish
+            </button>
             <button id="copy-btn" class="px-4 py-2 rounded-lg bg-[#5E6AD2] text-white text-sm font-medium hover:bg-[#4F5BB8] transition-colors">
               Copy Markdown
             </button>
@@ -95,7 +98,8 @@ const title = 'Admin — dot8pixels';
               Start New
             </button>
           </div>
-          <div id="copy-success" class="hidden text-xs text-emerald-400">Copied!</div>
+          <div id="publish-status" class="hidden text-xs mt-2"></div>
+          <div id="copy-success" class="hidden text-xs text-emerald-400 mt-2">Copied!</div>
         </div>
       </div>
 
@@ -160,6 +164,9 @@ const title = 'Admin — dot8pixels';
       return;
     }
 
+    // Store result data for publish
+    window.__lastPost = data;
+
     // Show result
     document.getElementById('result-title')!.textContent = data.title;
     document.getElementById('result-category')!.textContent = data.category;
@@ -217,9 +224,41 @@ const title = 'Admin — dot8pixels';
     });
   });
 
+  // --- Save & Publish ---
+  document.getElementById('save-btn')!.addEventListener('click', async () => {
+    const data = (window as any).__lastPost;
+    if (!data) return;
+    const btn = document.getElementById('save-btn')! as HTMLButtonElement;
+    const status = document.getElementById('publish-status')!;
+    btn.disabled = true;
+    btn.textContent = 'Publishing...';
+    status.className = 'text-xs mt-2 text-[#A0A0A0]';
+    status.textContent = 'Committing to GitHub...';
+    status.classList.remove('hidden');
+
+    const res = await fetch('/api/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await res.json();
+    btn.disabled = false;
+    btn.textContent = 'Save & Publish';
+
+    if (res.ok) {
+      status.className = 'text-xs mt-2 text-emerald-400';
+      status.textContent = `✅ ${result.message} (${result.slug}.md)`;
+    } else {
+      status.className = 'text-xs mt-2 text-red-400';
+      status.textContent = `❌ ${result.error}`;
+    }
+  });
+
   // --- New ---
   document.getElementById('new-btn')!.addEventListener('click', () => {
     document.getElementById('result')!.classList.add('hidden');
+    document.getElementById('publish-status')!.classList.add('hidden');
+    (window as any).__lastPost = null;
     (document.getElementById('url-input') as HTMLInputElement).value = '';
     (document.getElementById('content-input') as HTMLTextAreaElement).value = '';
   });
