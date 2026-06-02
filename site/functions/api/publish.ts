@@ -34,8 +34,10 @@ export async function onRequest(context: any) {
 
   const frontmatter = [
     '---',
-    `title: "${title}"`,
-    `description: "${description || ''}"`,
+    `title: >-`,
+    `  ${title.replace(/\n/g, ' ').trim()}`,
+    `description: >-`,
+    `  ${(description || '').replace(/\n/g, ' ').trim()}`,
     `pubDate: ${date}`,
     `category: "${category || 'AI Trending'}"`,
     `tags: [${tagsStr}]`,
@@ -50,12 +52,15 @@ export async function onRequest(context: any) {
   const branch = 'main';
   const token = env.GITHUB_TOKEN;
   const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+  const headers: Record<string, string> = {
+    'Authorization': `Bearer ${token}`,
+    'Accept': 'application/vnd.github.v3+json',
+    'User-Agent': 'persona-blog-publisher/1.0',
+  };
 
   // First check if file already exists
   let sha: string | undefined;
-  const checkRes = await fetch(`${apiUrl}?ref=${branch}`, {
-    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json' },
-  });
+  const checkRes = await fetch(`${apiUrl}?ref=${branch}`, { headers });
   if (checkRes.ok) {
     const existing: any = await checkRes.json();
     sha = existing.sha;
@@ -65,11 +70,7 @@ export async function onRequest(context: any) {
   const contentB64 = btoa(unescape(encodeURIComponent(fullMarkdown)));
   const commitRes = await fetch(apiUrl, {
     method: 'PUT',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/vnd.github.v3+json',
-      'Content-Type': 'application/json',
-    },
+    headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       message: sha ? `Update blog post: ${title}` : `New blog post: ${title}`,
       content: contentB64,

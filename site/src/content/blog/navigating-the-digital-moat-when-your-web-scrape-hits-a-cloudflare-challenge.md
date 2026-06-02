@@ -1,6 +1,8 @@
 ---
-title: "Navigating the Digital Moat: When Your Web Scrape Hits a Cloudflare Challenge"
-description: "Ever tried to programmatically access web content only to be met with a "Just a moment..." screen? This post dives into the world of Cloudflare challenges, what they mean for developers, and how to (ethically) navigate them."
+title: >-
+  Navigating the Digital Moat: When Your Web Scrape Hits a Cloudflare Challenge
+description: >-
+  Ever tried to programmatically access web content only to be met with a "Just a moment..." screen? This post dives into the world of Cloudflare challenges, what they mean for developers, and how to (ethically) navigate them.
 pubDate: 2026-06-02
 category: "Opinion"
 tags: ["web-scraping", "cloudflare", "data-engineering", "python"]
