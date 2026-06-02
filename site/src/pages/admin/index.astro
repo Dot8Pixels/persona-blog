@@ -1,0 +1,229 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Nav from '../../components/Nav.astro';
+const title = 'Admin — dot8pixels';
+---
+
+<Layout {title}>
+  <Nav />
+  <div class="min-h-screen pt-20 px-6 bg-[#0F1011]">
+    <div class="max-w-4xl mx-auto">
+
+      <!-- Loading -->
+      <div id="loading-section" class="text-center py-20">
+        <div class="w-8 h-8 mx-auto border-2 border-[#5E6AD2]/30 border-t-[#5E6AD2] rounded-full animate-spin mb-4"></div>
+        <p class="text-[#A0A0A0] text-sm">Loading...</p>
+      </div>
+
+      <!-- Login Form (hidden by default, shown if not authenticated) -->
+      <div id="login-section" class="hidden max-w-sm mx-auto mt-20">
+        <h1 class="text-2xl font-bold text-[#E6E6E6] mb-6 text-center">Admin Login</h1>
+        <div class="space-y-4">
+          <input id="username" type="text" placeholder="Username" class="w-full px-4 py-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[#E6E6E6] placeholder:text-[#606060] focus:outline-none focus:border-[#5E6AD2]/50 text-sm" />
+          <input id="password" type="password" placeholder="Password" class="w-full px-4 py-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[#E6E6E6] placeholder:text-[#606060] focus:outline-none focus:border-[#5E6AD2]/50 text-sm" />
+          <p id="login-error" class="text-red-400 text-xs hidden">Invalid credentials</p>
+          <button id="login-btn" class="w-full py-2.5 rounded-lg bg-[#5E6AD2] text-white font-medium text-sm hover:bg-[#4F5BB8] transition-colors">
+            Login
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Panel (hidden by default, shown if authenticated) -->
+      <div id="admin-panel" class="hidden">
+        <div class="flex items-center justify-between mb-8">
+          <div>
+            <p class="font-[JetBrains_Mono,monospace] text-xs text-[#5E6AD2] mb-2 tracking-widest uppercase">Admin</p>
+            <h1 class="text-2xl font-bold text-[#E6E6E6]">Blog Generator</h1>
+          </div>
+          <a href="/api/auth/logout" class="px-3 py-1.5 rounded border border-red-500/30 text-red-400 text-xs hover:bg-red-500/10 transition-colors">Logout</a>
+        </div>
+
+        <!-- Input Section -->
+        <div class="grid lg:grid-cols-2 gap-6 mb-8">
+          <!-- URL Input -->
+          <div class="p-5 rounded-xl border border-white/8 bg-white/[0.02]">
+            <h2 class="text-sm font-semibold text-[#E6E6E6] mb-3">Ingest from URL</h2>
+            <input id="url-input" type="url" placeholder="https://example.com/article" class="w-full px-4 py-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[#E6E6E6] placeholder:text-[#606060] focus:outline-none focus:border-[#5E6AD2]/50 text-sm mb-3" />
+            <button id="ingest-url-btn" class="w-full py-2.5 rounded-lg bg-[#5E6AD2] text-white font-medium text-sm hover:bg-[#4F5BB8] transition-colors disabled:opacity-50">
+              Ingest URL
+            </button>
+          </div>
+
+          <!-- Paste Content -->
+          <div class="p-5 rounded-xl border border-white/8 bg-white/[0.02]">
+            <h2 class="text-sm font-semibold text-[#E6E6E6] mb-3">Paste Content</h2>
+            <textarea id="content-input" rows="6" placeholder="Paste article text, notes, or any content here..." class="w-full px-4 py-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[#E6E6E6] placeholder:text-[#606060] focus:outline-none focus:border-[#5E6AD2]/50 text-sm resize-none mb-3"></textarea>
+            <button id="ingest-content-btn" class="w-full py-2.5 rounded-lg bg-[#5E6AD2]/80 text-white font-medium text-sm hover:bg-[#5E6AD2] transition-colors disabled:opacity-50">
+              Generate Post
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="hidden text-center py-12">
+          <div class="w-8 h-8 mx-auto border-2 border-[#5E6AD2]/30 border-t-[#5E6AD2] rounded-full animate-spin mb-4"></div>
+          <p class="text-[#A0A0A0] text-sm">Generating blog post...</p>
+        </div>
+
+        <!-- Error -->
+        <div id="error-box" class="hidden p-4 rounded-lg border border-red-500/30 bg-red-500/5 text-red-400 text-sm mb-4"></div>
+
+        <!-- Result Preview -->
+        <div id="result" class="hidden space-y-6">
+          <div class="p-6 rounded-xl border border-[#5E6AD2]/30 bg-[#5E6AD2]/5">
+            <h2 id="result-title" class="text-xl font-bold text-[#E6E6E6] mb-2"></h2>
+            <div class="flex flex-wrap items-center gap-3 mb-4">
+              <span id="result-category" class="text-[10px] px-2 py-0.5 rounded bg-[#5E6AD2]/20 text-[#5E6AD2]"></span>
+              <div id="result-tags" class="flex flex-wrap gap-1.5"></div>
+              <span id="result-date" class="text-xs text-[#606060] font-[JetBrains_Mono,monospace] ml-auto"></span>
+            </div>
+            <p id="result-desc" class="text-sm text-[#A0A0A0] mb-4"></p>
+          </div>
+
+          <!-- Markdown Preview -->
+          <div class="p-6 rounded-xl border border-white/8 bg-white/[0.02]">
+            <h3 class="text-xs font-[JetBrains_Mono,monospace] text-[#5E6AD2] uppercase tracking-widest mb-4">Markdown Preview</h3>
+            <pre id="result-content" class="text-sm text-[#C0C0C0] whitespace-pre-wrap font-mono leading-relaxed max-h-96 overflow-y-auto"></pre>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex gap-3">
+            <button id="copy-btn" class="px-4 py-2 rounded-lg bg-[#5E6AD2] text-white text-sm font-medium hover:bg-[#4F5BB8] transition-colors">
+              Copy Markdown
+            </button>
+            <button id="new-btn" class="px-4 py-2 rounded-lg border border-white/10 text-[#A0A0A0] text-sm hover:border-white/20 transition-colors">
+              Start New
+            </button>
+          </div>
+          <div id="copy-success" class="hidden text-xs text-emerald-400">Copied!</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // --- Auth Check ---
+  async function checkAuth() {
+    const res = await fetch('/api/auth/me');
+    const data = await res.json();
+    document.getElementById('loading-section')!.classList.add('hidden');
+    if (data.authenticated) {
+      document.getElementById('admin-panel')!.classList.remove('hidden');
+    } else {
+      document.getElementById('login-section')!.classList.remove('hidden');
+    }
+  }
+
+  // --- Login ---
+  document.getElementById('login-btn')!.addEventListener('click', async () => {
+    const username = (document.getElementById('username') as HTMLInputElement).value;
+    const password = (document.getElementById('password') as HTMLInputElement).value;
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (res.ok) {
+      document.getElementById('loading-section')!.classList.add('hidden');
+      document.getElementById('login-section')!.classList.add('hidden');
+      document.getElementById('admin-panel')!.classList.remove('hidden');
+      document.getElementById('login-error')!.classList.add('hidden');
+    } else {
+      document.getElementById('login-error')!.classList.remove('hidden');
+    }
+  });
+
+  // Press Enter on password to login
+  document.getElementById('password')!.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('login-btn')!.click();
+  });
+
+  // --- Generate ---
+  async function generate(source: { url?: string; content?: string }) {
+    document.getElementById('loading')!.classList.remove('hidden');
+    document.getElementById('result')!.classList.add('hidden');
+    document.getElementById('error-box')!.classList.add('hidden');
+
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(source),
+    });
+    const data = await res.json();
+    document.getElementById('loading')!.classList.add('hidden');
+
+    if (!res.ok) {
+      document.getElementById('error-box')!.textContent = data.error || 'Unknown error';
+      document.getElementById('error-box')!.classList.remove('hidden');
+      return;
+    }
+
+    // Show result
+    document.getElementById('result-title')!.textContent = data.title;
+    document.getElementById('result-category')!.textContent = data.category;
+    document.getElementById('result-date')!.textContent = data.pubDate;
+    document.getElementById('result-desc')!.textContent = data.description;
+    document.getElementById('result-content')!.textContent = data.content;
+
+    const tagsDiv = document.getElementById('result-tags')!;
+    tagsDiv.innerHTML = '';
+    (data.tags || []).forEach((tag: string) => {
+      const span = document.createElement('span');
+      span.className = 'text-[10px] px-1.5 py-0.5 rounded bg-white/5 border border-white/8 text-[#A0A0A0]';
+      span.textContent = tag;
+      tagsDiv.appendChild(span);
+    });
+
+    document.getElementById('result')!.classList.remove('hidden');
+  }
+
+  document.getElementById('ingest-url-btn')!.addEventListener('click', () => {
+    const url = (document.getElementById('url-input') as HTMLInputElement).value.trim();
+    if (url) generate({ url });
+  });
+
+  document.getElementById('ingest-content-btn')!.addEventListener('click', () => {
+    const content = (document.getElementById('content-input') as HTMLTextAreaElement).value.trim();
+    if (content) generate({ content });
+  });
+
+  // --- Copy ---
+  document.getElementById('copy-btn')!.addEventListener('click', () => {
+    const title = document.getElementById('result-title')!.textContent || '';
+    const desc = document.getElementById('result-desc')!.textContent || '';
+    const category = document.getElementById('result-category')!.textContent || '';
+    const date = document.getElementById('result-date')!.textContent || '';
+    const content = document.getElementById('result-content')!.textContent || '';
+    const tags = Array.from(document.getElementById('result-tags')!.children).map(el => el.textContent || '');
+
+    const frontmatter = [
+      '---',
+      `title: "${title}"`,
+      `description: "${desc}"`,
+      `pubDate: ${date}`,
+      `category: "${category}"`,
+      `tags: [${tags.map(t => `"${t}"`).join(', ')}]`,
+      'draft: false',
+      '---',
+      '',
+    ].join('\n');
+
+    const fullMarkdown = frontmatter + content;
+    navigator.clipboard.writeText(fullMarkdown).then(() => {
+      document.getElementById('copy-success')!.classList.remove('hidden');
+      setTimeout(() => document.getElementById('copy-success')!.classList.add('hidden'), 2000);
+    });
+  });
+
+  // --- New ---
+  document.getElementById('new-btn')!.addEventListener('click', () => {
+    document.getElementById('result')!.classList.add('hidden');
+    (document.getElementById('url-input') as HTMLInputElement).value = '';
+    (document.getElementById('content-input') as HTMLTextAreaElement).value = '';
+  });
+
+  // Init
+  checkAuth();
+</script>

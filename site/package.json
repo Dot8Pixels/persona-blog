@@ -9,7 +9,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "deploy": "npm run build && wrangler pages deploy dist --branch=main",
+    "deploy:prev": "npm run build && wrangler pages deploy dist --branch=feat-add-blog"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.9",
@@ -18,5 +20,8 @@
     "d3": "^7.9.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "wrangler": "^4.96.0"
   }
 }
